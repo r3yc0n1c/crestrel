@@ -80,6 +80,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.26"
+          cache-dependency-path: services/gateway/go.sum
       - uses: astral-sh/setup-uv@v5
       - name: Init DB and install eval runner
         run: |
@@ -89,18 +90,8 @@ jobs:
         env:
           CRESTREL_DATABASE_URL: postgres://crestrel:crestrel_dev@127.0.0.1:5435/crestrel?sslmode=disable
           CRESTREL_REDIS_ADDR: 127.0.0.1:6385
-          CRESTREL_UPSTREAM_URL: http://127.0.0.1:8081
           CRESTREL_PII_MODE: regex
-        run: |
-          cd services/gateway
-          go run ./cmd/mockupstream -addr 127.0.0.1:8081 &
-          MOCK_PID=$!
-          go run ./cmd/gateway &
-          GW_PID=$!
-          trap "kill $MOCK_PID $GW_PID 2>/dev/null || true" EXIT
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
-          cd ../evals
-          uv run crestrel-eval --gateway http://127.0.0.1:8080 --dataset ../../evals/golden_traces.jsonl --baseline ../../evals/baseline.json --summary-md "$GITHUB_STEP_SUMMARY"
+        run: ./scripts/eval.sh --summary-md "$GITHUB_STEP_SUMMARY"
 
   web-build:
     runs-on: ubuntu-latest

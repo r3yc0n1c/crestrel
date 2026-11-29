@@ -21,7 +21,7 @@ GPID=$!
 
 trap 'kill $MPID $GPID 2>/dev/null || true' EXIT
 
-for _ in $(seq 1 30); do
+for _ in $(seq 1 50); do
   if curl -fsS "${GATEWAY_URL}/healthz" >/dev/null 2>&1; then
     break
   fi
@@ -30,7 +30,7 @@ done
 
 if ! curl -fsS "${GATEWAY_URL}/healthz" >/dev/null 2>&1; then
   echo "eval gateway failed to start on ${GATEWAY_URL}" >&2
-  cat /tmp/crestrel-eval-gw.log >&2 || true
+  cat /tmp/crestrel-eval-mock.log /tmp/crestrel-eval-gw.log >&2 || true
   exit 1
 fi
 

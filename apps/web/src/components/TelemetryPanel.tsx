@@ -32,10 +32,11 @@ export function TelemetryPanel({ evalReport, benchmark }: TelemetryPanelProps) {
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
           <StatCard label="JSON Schema" value={`${(m.json_schema_rate * 100).toFixed(1)}%`} target={`>= ${(b.min_json_schema_rate * 100).toFixed(0)}%`} />
           <StatCard label="Tool Accuracy" value={`${(m.tool_accuracy_rate * 100).toFixed(1)}%`} target={`>= ${(b.min_tool_accuracy_rate * 100).toFixed(0)}%`} />
           <StatCard label="Hallucination" value={`${(m.hallucination_rate * 100).toFixed(1)}%`} target={`<= ${(b.max_hallucination_rate * 100).toFixed(0)}%`} />
+          <StatCard label="Policy & PII" value={`${(m.policy_pass_rate * 100).toFixed(1)}%`} target={`>= ${(b.min_policy_pass_rate * 100).toFixed(0)}%`} />
           <StatCard label="Eval p95" value={`${m.p95_latency_ms.toFixed(1)} ms`} target={`<= ${b.max_p95_latency_ms} ms`} />
         </div>
 

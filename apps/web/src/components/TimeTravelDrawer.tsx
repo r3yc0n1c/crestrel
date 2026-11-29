@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { GitFork, Play, ShieldCheck } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, Copy, GitFork, Play, ShieldCheck } from "lucide-react";
 import type { ExecutionEvent, ForkRequest, RunDAG } from "@/lib/types";
 
 interface TimeTravelDrawerProps {
@@ -23,6 +23,13 @@ export function TimeTravelDrawer({
   const [model, setModel] = useState("llama-3.2-3b-instruct");
   const [temperature, setTemperature] = useState("0");
   const [mode, setMode] = useState<"deterministic" | "side_effects_mocked">("deterministic");
+  const [copiedPayload, setCopiedPayload] = useState(false);
+
+  useEffect(() => {
+    if (dag?.run.model) {
+      setModel(dag.run.model);
+    }
+  }, [dag?.run.run_id, dag?.run.model]);
 
   if (!dag || !selectedEvent) {
     return (
@@ -82,8 +89,35 @@ export function TimeTravelDrawer({
       )}
 
       <div>
-        <div className="mb-1 text-xs font-medium text-slate-300">Immutable Event Payload</div>
-        <pre className="max-h-52 overflow-auto rounded-lg border border-[#1e2736] bg-[#080b10] p-3 font-mono text-[11px] text-slate-300">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="text-xs font-medium text-slate-300">Immutable Event Payload</span>
+          <div className="flex items-center gap-2">
+            {selectedEvent.node_type === "TOOL_MOCKED" && (
+              <span
+                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                  selectedEvent.payload?.arg_drift
+                    ? "bg-amber-500/20 text-amber-300"
+                    : "bg-fuchsia-500/20 text-fuchsia-300"
+                }`}
+              >
+                {selectedEvent.payload?.arg_drift ? "MOCKED · ARG DRIFT" : "MOCKED EXACT"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(JSON.stringify(selectedEvent.payload, null, 2));
+                setCopiedPayload(true);
+                setTimeout(() => setCopiedPayload(false), 1500);
+              }}
+              className="inline-flex items-center gap-1 rounded border border-[#1e2736] bg-[#080b10] px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800"
+            >
+              {copiedPayload ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+              {copiedPayload ? "Copied" : "Copy"}
+            </button>
+          </div>
+        </div>
+        <pre className="max-h-52 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#1e2736] bg-[#080b10] p-3 font-mono text-[11px] text-slate-300">
           {JSON.stringify(selectedEvent.payload, null, 2)}
         </pre>
       </div>

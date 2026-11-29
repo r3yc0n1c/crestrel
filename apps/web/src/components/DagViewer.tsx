@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   Background,
   Controls,
@@ -11,6 +11,7 @@ import {
   NodeProps,
   Position,
   ReactFlow,
+  useReactFlow,
 } from "@xyflow/react";
 import {
   AlertTriangle,
@@ -116,16 +117,19 @@ function iconFor(nodeType: string) {
 function DagEventNode({ data }: NodeProps<Node<EventNodeData>>) {
   const { event, branchLabel, isSelected } = data;
   const st = NODE_STYLE[event.node_type] || NODE_STYLE.LLM_REQUEST;
-  const toolName =
+  const rawDetail =
     typeof event.payload?.tool_name === "string"
-      ? event.payload.tool_name
-      : typeof event.payload?.model === "string"
-        ? event.payload.model
-        : "";
+      ? `${event.payload.tool_name}${event.payload.arg_drift ? " · DRIFT" : ""}`
+      : typeof event.payload?.tier === "string"
+        ? `tier: ${event.payload.tier}`
+        : typeof event.payload?.model === "string"
+          ? event.payload.model
+          : "";
+  const detail = rawDetail.includes("/") ? rawDetail.split("/").pop() || rawDetail : rawDetail;
 
   return (
     <div
-      className={`w-64 rounded-lg border px-3 py-2.5 shadow-lg transition-all ${st.border} ${
+      className={`w-64 overflow-hidden rounded-lg border px-3 py-2.5 shadow-lg transition-all ${st.border} ${
         isSelected ? "ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#080b10]" : "hover:brightness-110"
       }`}
     >
@@ -141,7 +145,7 @@ function DagEventNode({ data }: NodeProps<Node<EventNodeData>>) {
       </div>
 
       <div className="mt-1.5 truncate font-mono text-xs text-slate-200">
-        {toolName || event.prompt_hash.slice(0, 12) || event.event_id.slice(0, 8)}
+        {detail || event.prompt_hash.slice(0, 12) || event.event_id.slice(0, 8)}
       </div>
 
       <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
@@ -168,12 +172,25 @@ interface DagViewerProps {
   onSelectEvent: (ev: ExecutionEvent) => void;
 }
 
+function FitViewSync({ watchKey }: { watchKey: string }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void fitView({ padding: 0.25, duration: 220 });
+    }, 40);
+    return () => clearTimeout(t);
+  }, [watchKey, fitView]);
+  return null;
+}
+
 export function DagViewer({
   primaryDag,
   forkDag,
   selectedEventId,
   onSelectEvent,
 }: DagViewerProps) {
+  const watchKey = `${primaryDag?.run.run_id ?? ""}:${forkDag?.run.run_id ?? ""}:${primaryDag?.events.length ?? 0}:${forkDag?.events.length ?? 0}`;
+
   const { nodes, edges } = useMemo(() => {
     if (!primaryDag) {
       return { nodes: [] as Node<EventNodeData>[], edges: [] as Edge[] };
@@ -251,7 +268,15 @@ export function DagViewer({
   }, [primaryDag, forkDag, selectedEventId]);
 
   return (
-    <div className="h-[580px] w-full overflow-hidden rounded-xl border border-[#1e2736] bg-[#080b10]">
+    <div className="relative h-[580px] w-full overflow-hidden rounded-xl border border-[#1e2736] bg-[#080b10]">
+      <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex flex-wrap gap-1.5 text-[10px]">
+        <span className="rounded border border-amber-500/40 bg-amber-950/70 px-1.5 py-0.5 text-amber-300">PII</span>
+        <span className="rounded border border-emerald-500/40 bg-emerald-950/70 px-1.5 py-0.5 text-emerald-300">Cache</span>
+        <span className="rounded border border-indigo-500/40 bg-indigo-950/70 px-1.5 py-0.5 text-indigo-300">Tool</span>
+        <span className="rounded border border-orange-500/40 bg-orange-950/70 px-1.5 py-0.5 text-orange-300">HITL</span>
+        <span className="rounded border border-fuchsia-500/40 bg-fuchsia-950/70 px-1.5 py-0.5 text-fuchsia-300">Fork Mock</span>
+        <span className="rounded border border-rose-500/40 bg-rose-950/70 px-1.5 py-0.5 text-rose-300">Deny/Err</span>
+      </div>
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -265,6 +290,7 @@ export function DagViewer({
         fitView
         fitViewOptions={{ padding: 0.25 }}
       >
+        <FitViewSync watchKey={watchKey} />
         <Background color="#1a2232" gap={20} />
         <Controls />
       </ReactFlow>

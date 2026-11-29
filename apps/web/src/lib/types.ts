@@ -44,12 +44,24 @@ export interface Approval {
   event_id: string;
   tool_name: string;
   tool_args_hash: string;
+  tool_args?: Record<string, unknown>;
   status: "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED";
   expires_at: string;
   resolved_by?: string | null;
   resolved_at?: string | null;
   created_at: string;
   demo_resume_token?: string;
+}
+
+export interface PlaygroundResult {
+  status: number;
+  latencyMs: number;
+  runId: string;
+  cache: string;
+  piiRedactions: string;
+  overheadUs: string;
+  crestrelStatus: string;
+  body: unknown;
 }
 
 export interface RunDAG {

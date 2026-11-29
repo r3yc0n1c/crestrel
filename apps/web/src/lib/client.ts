@@ -5,6 +5,7 @@ import type {
   ExecutionEvent,
   ForkRequest,
   MetricsSummary,
+  PlaygroundResult,
   Run,
   RunDAG,
 } from "./types";
@@ -21,6 +22,7 @@ export interface FixtureBundle {
 export type EndpointMode = "static" | "live";
 
 const STORAGE_KEY = "crestrel_gateway_url";
+const TOKEN_KEY = "crestrel_admin_token";
 
 export function getSavedGatewayURL(): string {
   if (typeof window === "undefined") {
@@ -43,6 +45,23 @@ export function saveGatewayURL(url: string): void {
   }
 }
 
+export function getSavedAdminToken(): string {
+  if (typeof window === "undefined") {
+    return "";
+  }
+  return window.sessionStorage.getItem(TOKEN_KEY) || "";
+}
+
+export function saveAdminToken(token: string): void {
+  if (typeof window !== "undefined") {
+    if (token.trim()) {
+      window.sessionStorage.setItem(TOKEN_KEY, token.trim());
+    } else {
+      window.sessionStorage.removeItem(TOKEN_KEY);
+    }
+  }
+}
+
 export async function loadStaticBundle(): Promise<FixtureBundle> {
   const res = await fetch("/fixtures/bundle.json", { cache: "no-store" });
   if (!res.ok) {
@@ -52,17 +71,24 @@ export async function loadStaticBundle(): Promise<FixtureBundle> {
 }
 
 export class CrestrelClient {
-  constructor(private readonly baseUrl: string) {}
+  constructor(
+    private readonly baseUrl: string,
+    private readonly adminToken = "",
+  ) {}
 
   get isLive(): boolean {
     return Boolean(this.baseUrl);
   }
 
   private async req<T>(path: string, init?: RequestInit): Promise<T> {
+    const authHeader: Record<string, string> = this.adminToken
+      ? { Authorization: `Bearer ${this.adminToken}` }
+      : {};
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...init,
       headers: {
         "Content-Type": "application/json",
+        ...authHeader,
         ...(init?.headers || {}),
       },
     });
@@ -71,6 +97,46 @@ export class CrestrelClient {
       throw new Error(`${res.status}: ${txt}`);
     }
     return res.json();
+  }
+
+  async sendPlaygroundRequest(
+    endpoint: "/v1/chat/completions" | "/v1/tools/execute",
+    payload: unknown,
+    tenantId = "e2e-demo",
+  ): Promise<PlaygroundResult> {
+    const t0 = performance.now();
+    const res = await fetch(`${this.baseUrl}${endpoint}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Crestrel-Tenant": tenantId || "e2e-demo",
+        ...(this.adminToken ? { Authorization: `Bearer ${this.adminToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    });
+    const latencyMs = performance.now() - t0;
+    const rawText = await res.text();
+    let parsed: unknown = rawText;
+    try {
+      parsed = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      parsed = { raw: rawText };
+    }
+    const bodyObj =
+      parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+    const runId =
+      res.headers.get("X-Crestrel-Run-ID") ||
+      (typeof bodyObj?.run_id === "string" ? bodyObj.run_id : "");
+    return {
+      status: res.status,
+      latencyMs,
+      runId,
+      cache: res.headers.get("X-Crestrel-Cache") || "",
+      piiRedactions: res.headers.get("X-Crestrel-PII-Redactions") || "",
+      overheadUs: res.headers.get("X-Crestrel-Overhead-Us") || "",
+      crestrelStatus: res.headers.get("X-Crestrel-Status") || "",
+      body: parsed,
+    };
   }
 
   async healthz(): Promise<{ status: string; postgres: boolean; ner_onnx: boolean }> {

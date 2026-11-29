@@ -1,37 +1,60 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Check, KeyRound, ShieldAlert, X } from "lucide-react";
 import type { Approval } from "@/lib/types";
 
 interface ApprovalQueueProps {
   approvals: Approval[];
   isLive: boolean;
+  prefilledTokens?: Record<string, string>;
   onResolve: (token: string, decision: "approve" | "reject", approvalId: string) => Promise<void>;
 }
 
-export function ApprovalQueue({ approvals, isLive, onResolve }: ApprovalQueueProps) {
+export function ApprovalQueue({
+  approvals,
+  isLive,
+  prefilledTokens = {},
+  onResolve,
+}: ApprovalQueueProps) {
   const [tokenInputs, setTokenInputs] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  if (approvals.length === 0) {
+  const sorted = useMemo(
+    () =>
+      [...approvals].sort((a, b) => {
+        if (a.status === "PENDING" && b.status !== "PENDING") return -1;
+        if (a.status !== "PENDING" && b.status === "PENDING") return 1;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }),
+    [approvals],
+  );
+
+  if (sorted.length === 0) {
     return (
       <div className="rounded-xl border border-[#1e2736] bg-[#0f141d] p-5 text-sm text-slate-400">
         No HITL capability suspensions recorded. Trigger a <code className="text-orange-300">WRITE</code> or{" "}
-        <code className="text-rose-300">DELETE</code> tool call to observe signed resume tokens.
+        <code className="text-rose-300">DELETE</code> tool call in the Live Playground to observe signed resume tokens.
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      {approvals.map((ap) => {
-        const token = tokenInputs[ap.approval_id] ?? ap.demo_resume_token ?? "";
+      {sorted.map((ap) => {
+        const token =
+          tokenInputs[ap.approval_id] ??
+          prefilledTokens[ap.approval_id] ??
+          ap.demo_resume_token ??
+          "";
         const pending = ap.status === "PENDING";
+        const hasArgs = ap.tool_args && Object.keys(ap.tool_args).length > 0;
         return (
           <div
             key={ap.approval_id}
-            className="rounded-xl border border-[#1e2736] bg-[#0f141d] p-4"
+            className={`rounded-xl border p-4 ${
+              pending ? "border-orange-500/40 bg-[#0f141d]" : "border-[#1e2736] bg-[#0f141d]/80"
+            }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -51,10 +74,18 @@ export function ApprovalQueue({ approvals, isLive, onResolve }: ApprovalQueuePro
                   {ap.status}
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-slate-400">
-                run={ap.run_id.slice(0, 8)} · args_sha={ap.tool_args_hash.slice(0, 12)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-400">
+                <span>run={ap.run_id.slice(0, 8)}</span>
+                <span>· args_sha={ap.tool_args_hash.slice(0, 12)}</span>
+                {ap.resolved_by && <span>· by {ap.resolved_by}</span>}
+              </div>
             </div>
+
+            {hasArgs && (
+              <pre className="mt-2.5 max-h-28 overflow-auto rounded-lg border border-[#1e2736] bg-[#080b10] px-3 py-2 font-mono text-[11px] text-slate-300">
+                {JSON.stringify(ap.tool_args, null, 2)}
+              </pre>
+            )}
 
             {pending && (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">

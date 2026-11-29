@@ -1,0 +1,7 @@
+{
+  "min_json_schema_rate": 0.95,
+  "min_tool_accuracy_rate": 0.95,
+  "max_hallucination_rate": 0.05,
+  "min_policy_pass_rate": 1.0,
+  "max_p95_latency_ms": 250.0
+}

@@ -1,0 +1,28 @@
+[project]
+name = "crestrel-evals"
+version = "0.1.0"
+description = "Crestrel CI regression eval runner and deterministic trace-grounding scorers"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.27.0",
+  "jsonschema>=4.23.0",
+  "pyyaml>=6.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.0",
+]
+
+[project.scripts]
+crestrel-eval = "crestrel_evals.runner:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["crestrel_evals"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

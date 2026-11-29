@@ -1,0 +1,22 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg: #080b10;
+  --surface: #0f141d;
+  --border: #1e2736;
+  --text: #e6edf7;
+  --muted: #8b9bb4;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.react-flow__controls button {
+  background: #0f141d !important;
+  color: #e6edf7 !important;
+  border-color: #1e2736 !important;
+}

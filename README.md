@@ -58,12 +58,17 @@ make gateway
 make web
 ```
 
-### Live Tunnel Demo ($0 Hosting)
+### Live Tunnel Demo ($0 Hosting) & Visual E2E Guide
 
 ```bash
 ./scripts/tunnel.sh
 ```
-Paste the generated `https://*.trycloudflare.com` URL into the endpoint bar in the hosted Next.js viewer (`deploy/cloudflared/README.md`).
+Paste `http://127.0.0.1:8080` or the generated `https://*.trycloudflare.com` URL into the endpoint bar in the hosted Next.js viewer ([`deploy/cloudflared/README.md`](deploy/cloudflared/README.md)), then follow [`.plan/E2E_TESTING.md`](.plan/E2E_TESTING.md) to run all 7 interactive tests visually.
+
+### Deploying to Vercel
+
+- Set **Root Directory** to `apps/web` (`output: "export"` writes static HTML/JS to `out/`).
+- Optional build env: `NEXT_PUBLIC_CRESTREL_API_URL` (leave empty for default Static Demo Mode with endpoint switcher).
 
 ## Verification & Observed Benchmarks
 

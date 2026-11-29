@@ -1,0 +1,88 @@
+version: 1
+
+pii:
+  mode: hybrid # regex | hybrid | strict
+  ner_threshold: 0.80
+  entities:
+    - EMAIL
+    - PHONE
+    - SSN
+    - CREDIT_CARD
+    - API_KEY
+    - JWT
+    - PEM
+    - IPV4
+    - PER
+    - LOC
+
+budgets:
+  default_tpm: 20000000
+  default_burst: 100000
+  daily_cost_micros: 500000000 # $500.00/day in microdollars
+  cost_per_1k_input_micros: 150
+  cost_per_1k_output_micros: 600
+  fail_open: false
+
+cache:
+  enabled: true
+  similarity_threshold: 0.93
+  ttl_seconds: 3600
+  max_temperature: 0.25
+  l1_max_entries: 4096
+
+fallback:
+  timeout_ms: 8000
+  retry_on_5xx: true
+  retry_on_invalid_json: true
+
+hitl:
+  webhook_url: ""
+  approval_ttl_seconds: 900
+
+capabilities:
+  default_effect: REQUIRE_APPROVAL
+  rules:
+    - tool: "get_*"
+      tier: READ
+      effect: ALLOW
+    - tool: "list_*"
+      tier: READ
+      effect: ALLOW
+    - tool: "search_*"
+      tier: READ
+      effect: ALLOW
+    - tool: "read_*"
+      tier: READ
+      effect: ALLOW
+    - tool: "fetch_*"
+      tier: READ
+      effect: ALLOW
+    - tool: "exec_sql"
+      tier: READ
+      effect: ALLOW
+      arg_patterns:
+        query: "^(?i)\\s*SELECT\\b[^;]*;?\\s*$"
+    - tool: "exec_sql"
+      tier: WRITE
+      effect: REQUIRE_APPROVAL
+    - tool: "write_*"
+      tier: WRITE
+      effect: REQUIRE_APPROVAL
+    - tool: "update_*"
+      tier: WRITE
+      effect: REQUIRE_APPROVAL
+    - tool: "send_*"
+      tier: WRITE
+      effect: REQUIRE_APPROVAL
+    - tool: "transfer_*"
+      tier: WRITE
+      effect: REQUIRE_APPROVAL
+    - tool: "delete_*"
+      tier: DELETE
+      effect: REQUIRE_APPROVAL
+    - tool: "drop_*"
+      tier: DELETE
+      effect: DENY
+    - tool: "shell_exec"
+      tier: DELETE
+      effect: DENY

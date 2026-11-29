@@ -1,0 +1,31 @@
+# Data & models
+models/
+*.gguf
+*.onnx
+!apps/web/public/fixtures/*.json
+
+# Env & secrets
+.env
+.env.local
+
+# Go build & test artifacts
+bin/
+services/gateway/bin/
+*.test
+*.out
+
+# Python
+services/evals/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Next.js
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+*.tsbuildinfo
+
+# Benchmarks
+bench/results/*.json
+!bench/results/.gitkeep
